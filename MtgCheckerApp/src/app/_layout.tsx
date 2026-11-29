@@ -28,6 +28,7 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="collection/[collectionId]" options={{ presentation: 'card' }} />
       <Stack.Screen name="settings" options={{ presentation: 'card' }} />
       <Stack.Screen name="lifetracker" options={{ presentation: 'fullScreenModal' }} />
       <Stack.Screen name="login" options={{ presentation: 'modal' }} />

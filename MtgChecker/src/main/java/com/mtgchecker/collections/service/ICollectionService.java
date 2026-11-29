@@ -15,6 +15,8 @@ public interface ICollectionService {
 
     UserCollectionResponse createCollection(CreateCollectionRequest request);
 
+    void deleteCollection(String collectionId);
+
     CollectionSummaryResponse getSummary(String collectionId);
 
     CollectionCardResponse add(String collectionId, AddCollectionCardRequest request);

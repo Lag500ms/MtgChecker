@@ -47,12 +47,6 @@ public class CollectionServiceImpl implements ICollectionService {
     public List<UserCollectionResponse> findCollections() {
         String accountId = SecurityUtil.currentAccountId();
         List<UserCollection> collections = collectionRepository.findByAccountIdOrderByNameAsc(accountId);
-        if (collections.isEmpty()) {
-            collections = List.of(collectionRepository.save(UserCollection.builder()
-                    .accountId(accountId)
-                    .name("My Collection")
-                    .build()));
-        }
         return collections.stream().map(this::toResponse).toList();
     }
 
@@ -68,6 +62,13 @@ public class CollectionServiceImpl implements ICollectionService {
                 .accountId(accountId)
                 .name(name)
                 .build()));
+    }
+
+    @Override
+    @Transactional
+    public void deleteCollection(String collectionId) {
+        UserCollection collection = requireOwnedCollection(collectionId);
+        collectionRepository.delete(collection);
     }
 
     @Override

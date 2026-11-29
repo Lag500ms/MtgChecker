@@ -47,6 +47,13 @@ public class CollectionController {
         return ResponseEntity.ok(collectionService.createCollection(request));
     }
 
+    @DeleteMapping("/{collectionId}")
+    @Operation(summary = "Delete a collection and its cards")
+    public ResponseEntity<Void> deleteCollection(@PathVariable String collectionId) {
+        collectionService.deleteCollection(collectionId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{collectionId}/summary")
     @Operation(summary = "Get a collection summary and its printing rows")
     public ResponseEntity<CollectionSummaryResponse> getSummary(@PathVariable String collectionId) {

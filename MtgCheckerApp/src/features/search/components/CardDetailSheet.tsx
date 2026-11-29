@@ -1,5 +1,4 @@
 import { useUiText } from '@/lib/useUiText';
-import { getApiErrorMessage } from '@/lib/apiError';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -18,13 +17,12 @@ import { CardArt } from '@/components/CardArt';
 import { HoloFoilCard } from '@/components/HoloFoilCard';
 import { ManaPips } from '@/components/ManaPips';
 import { SetSymbol } from '@/components/SetSymbol';
-import { useToast } from '@/components/Toast';
 import { useIsFocused, useRouter } from 'expo-router';
 import { SignInPrompt } from '@/features/auth/SignInPrompt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { findPrintings, fetchCardRulings, type CardRuling } from '@/features/cards/api/cardsApi';
 import type { Card } from '@/features/cards/types/card';
-import { addCardToSelectedCollection } from '@/features/collection/api/collectionApi';
+import { AddCardToCollectionModal } from '@/features/collection/components/AddCardToCollectionModal';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 
@@ -89,7 +87,6 @@ export function CardDetailSheet({
   const focused = useIsFocused();
   const router = useRouter();
   const [showSignIn, setShowSignIn] = useState(promptOnOpen);
-  const toast = useToast();
   const insets = useSafeAreaInsets();
 
   const [activeCard, setActiveCard] = useState<Card | null>(card);
@@ -97,7 +94,7 @@ export function CardDetailSheet({
   const [loadingPrintings, setLoadingPrintings] = useState(false);
   const [selectedFinish, setSelectedFinish] = useState<'nonfoil' | 'foil' | 'etched'>('nonfoil');
   const [quantity, setQuantity] = useState(1);
-  const [adding, setAdding] = useState(false);
+  const [showCollectionPicker, setShowCollectionPicker] = useState(false);
   const [rulings, setRulings] = useState<CardRuling[]>([]);
   const [loadingRulings, setLoadingRulings] = useState(false);
   const [rulingsExpanded, setRulingsExpanded] = useState(false);
@@ -155,26 +152,14 @@ export function CardDetailSheet({
       return;
     }
 
-    setAdding(true);
-    try {
-      await addCardToSelectedCollection({
-        setCode: current.set,
-        collectorNumber: current.collectorNumber,
-        finish: selectedFinish,
-        quantity,
-      });
-      toast.success(`Added ${quantity}x ${current.name} (${current.set.toUpperCase()}) to collection.`);
-    } catch (e: any) {
-      toast.error(ui(getApiErrorMessage(e)));
-    } finally {
-      setAdding(false);
-    }
+    setShowCollectionPicker(true);
   };
 
   const legalities = current.legalities || {};
   const priorityFormats = ['commander', 'standard', 'modern', 'pioneer', 'legacy', 'pauper'];
 
   return (
+    <>
     <Modal
       visible={visible && focused}
       animationType="slide"
@@ -670,27 +655,35 @@ export function CardDetailSheet({
                 onLogin={() => { setShowSignIn(false); router.push('/login'); }} />
             ) : <Pressable
               onPress={handleAdd}
-              disabled={adding || !ready}
+              disabled={!ready}
               style={[styles.addBtn, { backgroundColor: theme.accent }]}
             >
-              {adding ? (
-                <ActivityIndicator size="small" color={theme.accentContrast} />
-              ) : (
-                <>
-                  <Feather name="plus-circle" size={18} color={theme.accentContrast} />
-                  <Text
-                    style={[styles.addBtnText, { color: theme.accentContrast }]}
-                    numberOfLines={1}
-                  >
-                    {quantity > 1 ? `Add ${quantity} to collection` : ui("Add to collection")}
-                  </Text>
-                </>
-              )}
+              <>
+                <Feather name="plus-circle" size={18} color={theme.accentContrast} />
+                <Text
+                  style={[styles.addBtnText, { color: theme.accentContrast }]}
+                  numberOfLines={1}
+                >
+                  {quantity > 1 ? `Add ${quantity} to collection` : ui("Add to collection")}
+                </Text>
+              </>
             </Pressable>}
           </View>
         </View>
       </View>
     </Modal>
+      <AddCardToCollectionModal
+        visible={showCollectionPicker && visible && focused}
+        cardName={`${current.name} (${current.set.toUpperCase()})`}
+        payload={{
+          setCode: current.set,
+          collectorNumber: current.collectorNumber,
+          finish: selectedFinish,
+          quantity,
+        }}
+        onClose={() => setShowCollectionPicker(false)}
+      />
+    </>
   );
 }
 

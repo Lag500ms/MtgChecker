@@ -27,7 +27,7 @@ import {
   searchCards,
 } from '@/features/cards/api/cardsApi';
 import type { Card, SearchCardsParams } from '@/features/cards/types/card';
-import { addCardToSelectedCollection } from '@/features/collection/api/collectionApi';
+import { AddCardToCollectionModal } from '@/features/collection/components/AddCardToCollectionModal';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 
@@ -140,6 +140,7 @@ export function SearchScreen() {
 
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<Card | null>(null);
   const [showDetailSheet, setShowDetailSheet] = useState(false);
+  const [cardToAdd, setCardToAdd] = useState<Card | null>(null);
 
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -346,18 +347,7 @@ export function SearchScreen() {
       openCardDetail(card, true);
       return;
     }
-    const finish = card.finishes?.[0] || 'nonfoil';
-    try {
-      await addCardToSelectedCollection({
-        setCode: card.set,
-        collectorNumber: card.collectorNumber,
-        finish,
-        quantity: 1,
-      });
-      toast.success(`${card.name} (${card.set.toUpperCase()}) saved.`);
-    } catch (e: any) {
-      toast.error(ui(getApiErrorMessage(e)));
-    }
+    setCardToAdd(card);
   };
 
   return (
@@ -572,6 +562,20 @@ export function SearchScreen() {
         onClose={() => setShowDetailSheet(false)}
         onSelectPrinting={(p) => setSelectedCardForDetail(p)}
       />}
+
+      {cardToAdd && (
+        <AddCardToCollectionModal
+          visible={!!cardToAdd}
+          cardName={`${cardToAdd.name} (${cardToAdd.set.toUpperCase()})`}
+          payload={{
+            setCode: cardToAdd.set,
+            collectorNumber: cardToAdd.collectorNumber,
+            finish: cardToAdd.finishes?.[0] || 'nonfoil',
+            quantity: 1,
+          }}
+          onClose={() => setCardToAdd(null)}
+        />
+      )}
 
       <Modal
         visible={showFilterModal}

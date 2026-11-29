@@ -19,6 +19,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useToast } from '@/components/Toast';
 import { EmptyState } from '@/components/ui';
+import { ManaPips } from '@/components/ManaPips';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   autocompleteCardNames,
@@ -34,14 +35,14 @@ import { borderRadius, spacing, typography } from '@/lib/theme';
 import { CardDetailSheet } from '../components/CardDetailSheet';
 import { CardResultRow } from '../components/CardResultRow';
 
-type ColorOption = { code: string; label: string };
+type ColorOption = { code: string; name: string };
 const COLOR_OPTIONS: ColorOption[] = [
-  { code: 'w', label: 'W' },
-  { code: 'u', label: 'U' },
-  { code: 'b', label: 'B' },
-  { code: 'r', label: 'R' },
-  { code: 'g', label: 'G' },
-  { code: 'c', label: 'C' },
+  { code: 'w', name: 'White' },
+  { code: 'u', name: 'Blue' },
+  { code: 'b', name: 'Black' },
+  { code: 'r', name: 'Red' },
+  { code: 'g', name: 'Green' },
+  { code: 'c', name: 'Colorless' },
 ];
 
 const FORMAT_OPTIONS = [
@@ -662,6 +663,8 @@ export function SearchScreen() {
                   return (
                     <Pressable
                       key={c.code}
+                      accessibilityRole="button"
+                      accessibilityLabel={c.name}
                       onPress={() => toggleColor(c.code)}
                       style={[
                         styles.colorChip,
@@ -672,15 +675,7 @@ export function SearchScreen() {
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          { color: theme.text },
-                          isSelected && { color: theme.accentContrast, fontWeight: '700' },
-                        ]}
-                      >
-                        {c.label}
-                      </Text>
+                      <ManaPips manaCost={`{${c.code.toUpperCase()}}`} size={22} />
                     </Pressable>
                   );
                 })}

@@ -16,6 +16,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { SetSymbol } from '@/components/SetSymbol';
+import { ManaPips } from '@/components/ManaPips';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 import { apiClient } from '@/lib/apiClient';
@@ -37,14 +38,6 @@ interface DeckDetailModalProps {
   onClose: () => void;
   onDeckUpdated: (updated: Deck) => void;
 }
-
-const COLOR_MAP: Record<string, { label: string; bg: string; text: string }> = {
-  W: { label: 'White', bg: '#F9FAF4', text: '#333333' },
-  U: { label: 'Blue', bg: '#0E68AB', text: '#FFFFFF' },
-  B: { label: 'Black', bg: '#150B00', text: '#FFFFFF' },
-  R: { label: 'Red', bg: '#D3202A', text: '#FFFFFF' },
-  G: { label: 'Green', bg: '#00733E', text: '#FFFFFF' },
-};
 
 export function DeckDetailModal({
   visible,
@@ -436,20 +429,12 @@ export function DeckDetailModal({
                     </Text>
                   </View>
                   {deck.commanderColorIdentity && deck.commanderColorIdentity.length > 0 ? (
-                    <View style={styles.colorPillsRow}>
-                      {deck.commanderColorIdentity.map((c) => {
-                        const info = COLOR_MAP[c] || { label: c, bg: '#666666', text: '#FFFFFF' };
-                        return (
-                          <View key={c} style={[styles.colorPill, { backgroundColor: info.bg }]}>
-                            <Text style={[styles.colorPillText, { color: info.text }]}>{c}</Text>
-                          </View>
-                        );
-                      })}
-                    </View>
+                    <ManaPips
+                      manaCost={deck.commanderColorIdentity.map((color) => `{${color}}`).join('')}
+                      size={20}
+                    />
                   ) : (
-                    <View style={[styles.colorPill, { backgroundColor: '#666666' }]}>
-                      <Text style={[styles.colorPillText, { color: '#FFFFFF' }]}>C</Text>
-                    </View>
+                    <ManaPips manaCost="{C}" size={20} />
                   )}
                 </View>
               ) : null}
@@ -693,9 +678,12 @@ export function DeckDetailModal({
                     <Text style={[styles.resultName, { color: theme.text }]} numberOfLines={1}>
                       {result.name}
                     </Text>
-                    <Text style={[styles.resultType, { color: theme.textSecondary }]} numberOfLines={1}>
-                      {result.typeLine || result.type_line || ''} {result.manaCost || result.mana_cost || ''}
-                    </Text>
+                    <View style={styles.resultMetaRow}>
+                      <Text style={[styles.resultType, { color: theme.textSecondary, flex: 1 }]} numberOfLines={1}>
+                        {result.typeLine || result.type_line || ''}
+                      </Text>
+                      <ManaPips manaCost={result.manaCost || result.mana_cost || ''} size={13} />
+                    </View>
                   </View>
                   <Feather name="plus-circle" size={20} color={theme.accent} />
                 </Pressable>
@@ -964,22 +952,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  colorPillsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  colorPill: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  colorPillText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1193,6 +1165,11 @@ const styles = StyleSheet.create({
   resultType: {
     fontSize: 11,
     marginTop: 2,
+  },
+  resultMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   controlsRow: {
     flexDirection: 'row',

@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { ManaPips } from '@/components/ManaPips';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { apiClient } from '@/lib/apiClient';
 import { parseDeckText } from '../utils/deckTextParser';
@@ -35,15 +36,6 @@ interface CreateDeckModalProps {
     visibility?: string
   ) => Promise<void>;
 }
-
-const COLOR_MAP: Record<string, { label: string; bg: string; text: string }> = {
-  W: { label: 'White', bg: '#F9FAF4', text: '#222222' },
-  U: { label: 'Blue', bg: '#0E68AB', text: '#FFFFFF' },
-  B: { label: 'Black', bg: '#1E1B18', text: '#FFFFFF' },
-  R: { label: 'Red', bg: '#D3202A', text: '#FFFFFF' },
-  G: { label: 'Green', bg: '#00733E', text: '#FFFFFF' },
-  C: { label: 'Colorless', bg: '#A69F9D', text: '#111111' },
-};
 
 const DEFAULT_FALLBACK_FORMAT: DeckFormat = {
   id: 'commander',
@@ -519,9 +511,12 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
                           <Text style={[styles.candidateName, { color: theme.text }]} numberOfLines={1}>
                             {c.name}
                           </Text>
-                          <Text style={[styles.candidateSub, { color: theme.textSecondary }]} numberOfLines={1}>
-                            {c.typeLine || c.type_line || ''} {c.manaCost || c.mana_cost || ''}
-                          </Text>
+                          <View style={styles.candidateMetaRow}>
+                            <Text style={[styles.candidateSub, { color: theme.textSecondary, flex: 1 }]} numberOfLines={1}>
+                              {c.typeLine || c.type_line || ''}
+                            </Text>
+                            <ManaPips manaCost={c.manaCost || c.mana_cost || ''} size={13} />
+                          </View>
                         </Pressable>
                       ))}
                     </View>
@@ -643,9 +638,12 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
                               <Text style={[styles.candidateName, { color: theme.text }]} numberOfLines={1}>
                                 {c.name}
                               </Text>
-                              <Text style={[styles.candidateSub, { color: theme.textSecondary }]} numberOfLines={1}>
-                                {c.typeLine || c.type_line || ''} {c.manaCost || c.mana_cost || ''}
-                              </Text>
+                              <View style={styles.candidateMetaRow}>
+                                <Text style={[styles.candidateSub, { color: theme.textSecondary, flex: 1 }]} numberOfLines={1}>
+                                  {c.typeLine || c.type_line || ''}
+                                </Text>
+                                <ManaPips manaCost={c.manaCost || c.mana_cost || ''} size={13} />
+                              </View>
                             </Pressable>
                           ))}
                         </View>
@@ -656,16 +654,10 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
                   {combinedColorIdentity.length > 0 ? (
                     <View style={styles.identityRow}>
                       <Text style={[styles.identityLabel, { color: theme.textSecondary }]}>{ui("Color Identity:")}</Text>
-                      <View style={styles.colorPillsGroup}>
-                        {combinedColorIdentity.map((c) => {
-                          const info = COLOR_MAP[c] || { label: c, bg: '#555', text: '#FFF' };
-                          return (
-                            <View key={c} style={[styles.colorPill, { backgroundColor: info.bg }]}>
-                              <Text style={[styles.colorPillText, { color: info.text }]}>{c}</Text>
-                            </View>
-                          );
-                        })}
-                      </View>
+                      <ManaPips
+                        manaCost={combinedColorIdentity.map((color) => `{${color}}`).join('')}
+                        size={20}
+                      />
                     </View>
                   ) : null}
                 </View>
@@ -1001,6 +993,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 1,
   },
+  candidateMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   commanderSelectedPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1064,22 +1061,6 @@ const styles = StyleSheet.create({
   identityLabel: {
     fontSize: 12,
     fontWeight: '600',
-  },
-  colorPillsGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  colorPill: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  colorPillText: {
-    fontSize: 10,
-    fontWeight: '800',
   },
   advancedAccordionHeader: {
     flexDirection: 'row',

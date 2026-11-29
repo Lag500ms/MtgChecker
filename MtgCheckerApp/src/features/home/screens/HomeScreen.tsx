@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,13 +33,8 @@ export function HomeScreen() {
       styles.page, { paddingTop: insets.top + 20, paddingBottom: 24 },
     ]}>
       <View style={styles.header}>
-        <Image source={require('../../../../assets/images/icon.png')} style={styles.logo} />
-        <Text style={[styles.title, { color: theme.text }]}>MtgChecker</Text>
         {ready && <Pressable accessibilityRole="button" onPress={() => router.push(account ? '/settings' : '/login')}
-          style={[styles.account, { backgroundColor: theme.surface }]}>
-          {account && <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
-            <Text style={{ color: theme.accentContrast }}>{account.displayName.slice(0, 1).toUpperCase()}</Text>
-          </View>}
+          style={[styles.account, { backgroundColor: theme.surface, marginLeft: 'auto' }]}>
           <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontWeight: '700' }}>
             {account?.displayName ?? (language === 'vi' ? 'Đăng nhập' : 'Sign in')}
           </Text>
@@ -81,11 +76,8 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   page: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: 18, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  logo: { width: 38, height: 38, borderRadius: 11, marginRight: 10 },
-  title: { flex: 1, fontSize: 26, fontWeight: '800', letterSpacing: -1 },
   action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   account: { maxWidth: '43%', minHeight: 44, flexDirection: 'row', gap: 7, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center' },
-  avatar: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, padding: 22, minHeight: 88 },
   searchLabel: { flex: 1, fontSize: 23, fontWeight: '800' },
   row: { flexDirection: 'row', gap: 12 },

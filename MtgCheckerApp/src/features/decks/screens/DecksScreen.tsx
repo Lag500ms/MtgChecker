@@ -14,6 +14,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { ManaPips } from '@/components/ManaPips';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { useToast } from '@/components/Toast';
 import { ConfirmModal } from '@/components/ui';
@@ -29,15 +30,6 @@ import {
 import { CreateDeckModal } from '../components/CreateDeckModal';
 import { DeckDetailModal } from '../components/DeckDetailModal';
 import type { Deck, DeckFormat, DeckSummary } from '../types/deck';
-
-const COLOR_MAP: Record<string, { label: string; bg: string; text: string }> = {
-  W: { label: 'White', bg: '#F9FAF4', text: '#333333' },
-  U: { label: 'Blue', bg: '#0E68AB', text: '#FFFFFF' },
-  B: { label: 'Black', bg: '#150B00', text: '#FFFFFF' },
-  R: { label: 'Red', bg: '#D3202A', text: '#FFFFFF' },
-  G: { label: 'Green', bg: '#00733E', text: '#FFFFFF' },
-  C: { label: 'Colorless', bg: '#666666', text: '#FFFFFF' },
-};
 
 export function DecksScreen() {
   const ui = useUiText();
@@ -299,21 +291,10 @@ export function DecksScreen() {
                       </Text>
                     </View>
                     {item.commanderColorIdentity && item.commanderColorIdentity.length > 0 ? (
-                      <View style={styles.colorPipsRow}>
-                        {item.commanderColorIdentity.map((c) => {
-                          const colorInfo = COLOR_MAP[c] || { bg: '#666', text: '#fff' };
-                          return (
-                            <View
-                              key={c}
-                              style={[styles.colorPip, { backgroundColor: colorInfo.bg }]}
-                            >
-                              <Text style={[styles.colorPipText, { color: colorInfo.text }]}>
-                                {c}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
+                      <ManaPips
+                        manaCost={item.commanderColorIdentity.map((color) => `{${color}}`).join('')}
+                        size={17}
+                      />
                     ) : null}
                   </View>
 
@@ -565,24 +546,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.3,
-  },
-  colorPipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  colorPip: {
-    width: 17,
-    height: 17,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.4)',
-  },
-  colorPipText: {
-    fontSize: 9,
-    fontWeight: '900',
   },
   deleteDeckBtn: {
     padding: 6,

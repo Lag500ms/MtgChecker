@@ -1,6 +1,7 @@
 import { useUiText } from '@/lib/useUiText';
 import React, { memo, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { ManaPips } from '@/components/ManaPips';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 import type { DeckCardItem } from '../types/deck';
@@ -145,9 +146,7 @@ function ManaBaseAnalyzerComponent({ cards }: ManaBaseAnalyzerProps) {
           return (
             <View key={stat.color} style={styles.statRow}>
               {/* Color Pip Pill */}
-              <View style={[styles.pipBadge, { backgroundColor: stat.hex }]}>
-                <Text style={styles.pipBadgeText}>{stat.color}</Text>
-              </View>
+              <ManaPips manaCost={`{${stat.color}}`} size={22} />
 
               {/* Progress Bars */}
               <View style={styles.barsCol}>
@@ -247,18 +246,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-  },
-  pipBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pipBadgeText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#0F172A',
   },
   barsCol: {
     flex: 1,

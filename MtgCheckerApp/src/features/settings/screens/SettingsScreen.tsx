@@ -40,7 +40,7 @@ export function SettingsScreen() {
                 {account?.displayName ?? 'Guest'}
               </Text>
               <Text style={[styles.accountSub, { color: theme.textSecondary }]}>
-                {account?.email ?? 'Local session · sign in to sync collection'}
+                {account?.email ?? ui('Local session · sign in to sync collection')}
               </Text>
             </View>
             {account ? (

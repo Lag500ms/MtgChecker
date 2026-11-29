@@ -8,7 +8,7 @@ import { useAppTheme } from '@/lib/ThemeProvider';
 import { spacing, typography } from '@/lib/theme';
 
 const ITEMS = [
-  { tag: 'NEW', text: 'Inventory: track owned printings with live USD price.' },
+  { tag: 'NEW', text: 'Collections: organize owned printings with live USD prices.' },
   { tag: 'NEW', text: 'Card lookup via Scryfall (name, printings, batch).' },
   { tag: 'CHANGE', text: 'Soft MTG themes (Sultai / Boros / Izzet) for less eye strain.' },
 ];

@@ -1,4 +1,4 @@
-export type OwnedCard = {
+export type CollectionCard = {
   id: string;
   scryfallId: string;
   oracleId?: string;
@@ -19,16 +19,21 @@ export type OwnedCard = {
   manaCost?: string | null;
 };
 
+export type Collection = {
+  id: string;
+  name: string;
+};
+
 export type CollectionSummary = {
   totalValueUsd: number;
   totalCardsCount: number;
   uniqueCardsCount: number;
   deltaValue7d?: number | null;
   deltaPercent7d?: number | null;
-  cards: OwnedCard[];
+  cards: CollectionCard[];
 };
 
-export type AddOwnedCardRequest = {
+export type AddCollectionCardRequest = {
   setCode: string;
   collectorNumber: string;
   finish: string;
@@ -38,7 +43,7 @@ export type AddOwnedCardRequest = {
   storageLocation?: string;
 };
 
-export type UpdateOwnedCardRequest = {
+export type UpdateCollectionCardRequest = {
   quantity: number;
   condition?: string;
   acquiredPriceUsd?: string;

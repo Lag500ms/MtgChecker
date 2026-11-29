@@ -27,7 +27,7 @@ import {
   searchCards,
 } from '@/features/cards/api/cardsApi';
 import type { Card, SearchCardsParams } from '@/features/cards/types/card';
-import { addOwnedCard } from '@/features/collection/api/inventoryApi';
+import { addCardToSelectedCollection } from '@/features/collection/api/collectionApi';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 
@@ -348,7 +348,7 @@ export function SearchScreen() {
     }
     const finish = card.finishes?.[0] || 'nonfoil';
     try {
-      await addOwnedCard({
+      await addCardToSelectedCollection({
         setCode: card.set,
         collectorNumber: card.collectorNumber,
         finish,

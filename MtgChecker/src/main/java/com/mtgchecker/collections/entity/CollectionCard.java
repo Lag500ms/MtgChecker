@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.entity;
+package com.mtgchecker.collections.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,27 +17,21 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(
-        name = "owned_cards",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_owned_cards_account_printing_finish",
-                columnNames = {"account_id", "scryfall_id", "finish"}
-        )
-)
+@Table(name = "collection_cards")
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class OwnedCard {
+public class CollectionCard {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(length = 36, updatable = false, nullable = false)
     private String id;
 
-    @Column(name = "account_id", nullable = false, length = 36)
-    private String accountId;
+    @Column(name = "collection_id", nullable = false, length = 36)
+    private String collectionId;
 
     @Column(name = "scryfall_id", nullable = false)
     private String scryfallId;

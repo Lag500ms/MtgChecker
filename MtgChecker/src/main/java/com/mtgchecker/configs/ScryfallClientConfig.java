@@ -13,7 +13,7 @@ public class ScryfallClientConfig {
     @Bean
     public RestClient scryfallRestClient(
             @Value("${scryfall.base-url:https://api.scryfall.com}") String baseUrl,
-            @Value("${scryfall.user-agent:MtgChecker/0.0.1 (personal card inventory)}") String userAgent
+            @Value("${scryfall.user-agent:MtgChecker/0.0.1 (personal card collections)}") String userAgent
     ) {
         return RestClient.builder()
                 .baseUrl(baseUrl)

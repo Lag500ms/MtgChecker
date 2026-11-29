@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.entity;
+package com.mtgchecker.collections.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -22,8 +22,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "collection_snapshots",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_collection_snapshots_account_date",
-                columnNames = {"account_id", "snapshot_date"}
+                name = "uk_collection_snapshots_collection_date",
+                columnNames = {"collection_id", "snapshot_date"}
         )
 )
 @Getter
@@ -38,8 +38,8 @@ public class CollectionSnapshot {
     @Column(length = 36, updatable = false, nullable = false)
     private String id;
 
-    @Column(name = "account_id", nullable = false, length = 36)
-    private String accountId;
+    @Column(name = "collection_id", nullable = false, length = 36)
+    private String collectionId;
 
     @Column(name = "snapshot_date", nullable = false)
     private LocalDate snapshotDate;

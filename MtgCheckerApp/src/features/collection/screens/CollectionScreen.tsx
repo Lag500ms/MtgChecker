@@ -3,8 +3,8 @@ import { getApiErrorMessage } from '@/lib/apiError';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -22,17 +22,21 @@ import { SignInPrompt } from '@/features/auth/SignInPrompt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   clearCollectionDirty,
-  deleteOwnedCard,
+  deleteCollectionCard,
   getCollectionSummary,
   isCollectionCacheDirty,
   subscribeToCollectionChanges,
-  updateOwnedQuantity,
-} from '@/features/collection/api/inventoryApi';
-import type { CollectionSummary, OwnedCard } from '@/features/collection/types/inventory';
+  updateCollectionCardQuantity,
+  createCollection,
+  getActiveCollectionId,
+  listCollections,
+  setActiveCollectionId,
+} from '@/features/collection/api/collectionApi';
+import type { Collection, CollectionSummary, CollectionCard } from '@/features/collection/types/collection';
 import { useAppTheme } from '@/lib/ThemeProvider';
-import { borderRadius, spacing, typography } from '@/lib/theme';
+import { borderRadius, spacing } from '@/lib/theme';
 
-import { OwnedCardRow } from '../components/OwnedCardRow';
+import { CollectionCardRow } from '../components/CollectionCardRow';
 
 const STALE_MS = 60_000;
 
@@ -43,6 +47,10 @@ export function CollectionScreen() {
   const toast = useToast();
 
   const [summary, setSummary] = useState<CollectionSummary | null>(null);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [collectionId, setCollectionId] = useState('');
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [createCollectionVisible, setCreateCollectionVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -68,7 +76,11 @@ export function CollectionScreen() {
       clearCollectionDirty();
       setLoading((prev) => (summary ? prev : true));
       try {
-        const data = await getCollectionSummary();
+        const availableCollections = await listCollections();
+        const activeId = await getActiveCollectionId();
+        const data = await getCollectionSummary(activeId);
+        setCollections(availableCollections);
+        setCollectionId(activeId);
         setSummary(data);
         loadedForAccount.current = account.id;
         lastLoadedAt.current = Date.now();
@@ -78,7 +90,7 @@ export function CollectionScreen() {
         setLoading(false);
       }
     },
-    [account, summary, toast],
+    [account, summary, toast, ui],
   );
 
   useEffect(() => {
@@ -100,13 +112,13 @@ export function CollectionScreen() {
     setRefreshing(false);
   };
 
-  const changeQty = async (card: OwnedCard, next: number) => {
+  const changeQty = async (card: CollectionCard, next: number) => {
     if (next < 1) {
       await remove(card);
       return;
     }
     try {
-      const updated = await updateOwnedQuantity(card.id, { quantity: next });
+      const updated = await updateCollectionCardQuantity(collectionId, card.id, { quantity: next });
       setSummary((prev) => {
         if (!prev) return null;
         const newCards = prev.cards.map((c) => (c.id === card.id ? updated : c));
@@ -129,9 +141,9 @@ export function CollectionScreen() {
     }
   };
 
-  const remove = async (card: OwnedCard) => {
+  const remove = async (card: CollectionCard) => {
     try {
-      await deleteOwnedCard(card.id);
+      await deleteCollectionCard(collectionId, card.id);
       toast.info(`Removed ${card.name} from collection.`);
       setSummary((prev) => {
         if (!prev) return null;
@@ -153,6 +165,30 @@ export function CollectionScreen() {
       });
     } catch (e: any) {
       toast.error(ui(getApiErrorMessage(e)));
+    }
+  };
+
+  const selectCollection = async (collection: Collection) => {
+    await setActiveCollectionId(collection.id);
+    setCollectionId(collection.id);
+    setSummary(null);
+    lastLoadedAt.current = 0;
+    void load(true);
+  };
+
+  const handleCreateCollection = async () => {
+    try {
+      const created = await createCollection(newCollectionName);
+      const nextCollections = [...collections, created].sort((a, b) => a.name.localeCompare(b.name));
+      setCollections(nextCollections);
+      setCollectionId(created.id);
+      setSummary(await getCollectionSummary(created.id));
+      setNewCollectionName('');
+      setCreateCollectionVisible(false);
+      lastLoadedAt.current = Date.now();
+      toast.success(ui('Collection created.'));
+    } catch (error) {
+      toast.error(ui(getApiErrorMessage(error)));
     }
   };
 
@@ -206,6 +242,30 @@ export function CollectionScreen() {
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
       <ScreenHeader title={ui("Collection")} />
+
+      <View style={styles.collectionPicker}>
+        <FlatList
+          horizontal
+          data={collections}
+          keyExtractor={(item) => item.id}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.collectionPickerContent}
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => void selectCollection(item)}
+              style={[styles.collectionPill, { backgroundColor: item.id === collectionId ? theme.accent : theme.surface, borderColor: theme.border }]}
+            >
+              <Text style={{ color: item.id === collectionId ? theme.accentContrast : theme.text }} numberOfLines={1}>{item.name}</Text>
+            </Pressable>
+          )}
+          ListFooterComponent={
+            <Pressable onPress={() => setCreateCollectionVisible(true)} style={[styles.addCollectionButton, { borderColor: theme.border }]}>
+              <Feather name="plus" size={16} color={theme.accent} />
+              <Text style={{ color: theme.accent }}>{ui('New Collection')}</Text>
+            </Pressable>
+          }
+        />
+      </View>
 
       {loading && !summary ? (
         <ActivityIndicator color={theme.accent} style={{ marginTop: spacing.xxxl }} />
@@ -350,7 +410,7 @@ export function CollectionScreen() {
             />
           }
           renderItem={({ item }) => (
-            <OwnedCardRow
+            <CollectionCardRow
               card={item}
               onInc={() => changeQty(item, item.quantity + 1)}
               onDec={() => changeQty(item, item.quantity - 1)}
@@ -359,12 +419,47 @@ export function CollectionScreen() {
           )}
         />
       )}
+
+      <Modal visible={createCollectionVisible} transparent animationType="fade" onRequestClose={() => setCreateCollectionVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.createCollectionPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Text style={[styles.createCollectionTitle, { color: theme.text }]}>{ui('New Collection')}</Text>
+            <TextInput
+              value={newCollectionName}
+              onChangeText={setNewCollectionName}
+              placeholder={ui('Collection name')}
+              placeholderTextColor={theme.textSecondary}
+              maxLength={100}
+              autoFocus
+              style={[styles.collectionNameInput, { color: theme.text, borderColor: theme.border }]}
+            />
+            <View style={styles.createCollectionActions}>
+              <Pressable onPress={() => setCreateCollectionVisible(false)} style={styles.modalAction}>
+                <Text style={{ color: theme.textSecondary }}>{ui('Cancel')}</Text>
+              </Pressable>
+              <Pressable disabled={!newCollectionName.trim()} onPress={() => void handleCreateCollection()} style={[styles.modalAction, { backgroundColor: theme.accent }]}>
+                <Text style={{ color: theme.accentContrast, fontWeight: '700' }}>{ui('Create')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  collectionPicker: { paddingVertical: 8 },
+  collectionPickerContent: { paddingHorizontal: spacing.md, gap: 8, alignItems: 'center' },
+  collectionPill: { minHeight: 36, maxWidth: 220, borderRadius: borderRadius.full, borderWidth: 1, paddingHorizontal: 14, justifyContent: 'center' },
+  addCollectionButton: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, borderRadius: borderRadius.full, borderWidth: 1 },
+  modalBackdrop: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.65)' },
+  createCollectionPanel: { padding: 20, borderWidth: 1, borderRadius: borderRadius.xl, gap: 16 },
+  createCollectionTitle: { fontSize: 18, fontWeight: '800' },
+  collectionNameInput: { height: 48, borderWidth: 1, borderRadius: borderRadius.md, paddingHorizontal: 12 },
+  createCollectionActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  modalAction: { minHeight: 42, paddingHorizontal: 16, borderRadius: borderRadius.md, justifyContent: 'center', alignItems: 'center' },
   list: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.huge,

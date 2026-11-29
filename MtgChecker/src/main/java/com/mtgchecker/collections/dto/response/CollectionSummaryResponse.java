@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.dto.response;
+package com.mtgchecker.collections.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -24,5 +24,5 @@ public class CollectionSummaryResponse {
 
     private Double deltaPercent7d;
 
-    private List<OwnedCardResponse> cards;
+    private List<CollectionCardResponse> cards;
 }

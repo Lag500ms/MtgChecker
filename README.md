@@ -40,7 +40,7 @@ Nginx reverse proxy ──► Spring Boot API
                              └── n8n webhook ──► AI provider
 ```
 
-The mobile app keeps its presentation and navigation separate from feature APIs. The backend organizes domain code by accounts, cards, decks, inventory, and rules, with controller, service, repository, and DTO layers. Card lookups use a database cache before reaching Scryfall. The rules assistant is an optional integration and depends on an active n8n workflow and valid provider credentials.
+The mobile app keeps its presentation and navigation separate from feature APIs. The backend organizes domain code by accounts, cards, decks, collections, and rules, with controller, service, repository, and DTO layers. Card lookups use a database cache before reaching Scryfall. The rules assistant is an optional integration and depends on an active n8n workflow and valid provider credentials.
 
 ## Repository layout
 
@@ -112,7 +112,7 @@ The REST API is versioned under `/api/v1`. Main resource groups include:
 | Authentication | `/auth` |
 | Accounts and roles | `/accounts`, `/roles` |
 | Cards, sets, and rulings | `/cards`, `/sets`, `/rulings` |
-| Inventory | `/inventory` |
+| User collections and their card printings | `/collections` |
 | Decks and formats | `/decks`, `/deck-formats` |
 | Rules assistant and rules data | `/rules` |
 

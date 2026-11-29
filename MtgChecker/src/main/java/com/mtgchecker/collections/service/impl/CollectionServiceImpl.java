@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.service.impl;
+package com.mtgchecker.collections.service.impl;
 
 import com.mtgchecker.cards.dto.response.CardPriceResponse;
 import com.mtgchecker.cards.dto.response.CardResponse;
@@ -6,15 +6,19 @@ import com.mtgchecker.cards.service.ICardService;
 import com.mtgchecker.configs.security.SecurityUtil;
 import com.mtgchecker.exceptions.BadRequestException;
 import com.mtgchecker.exceptions.NotFoundException;
-import com.mtgchecker.inventory.dto.request.AddOwnedCardRequest;
-import com.mtgchecker.inventory.dto.request.UpdateOwnedCardRequest;
-import com.mtgchecker.inventory.dto.response.CollectionSummaryResponse;
-import com.mtgchecker.inventory.dto.response.OwnedCardResponse;
-import com.mtgchecker.inventory.entity.CollectionSnapshot;
-import com.mtgchecker.inventory.entity.OwnedCard;
-import com.mtgchecker.inventory.repository.CollectionSnapshotRepository;
-import com.mtgchecker.inventory.repository.OwnedCardRepository;
-import com.mtgchecker.inventory.service.IInventoryService;
+import com.mtgchecker.collections.dto.request.AddCollectionCardRequest;
+import com.mtgchecker.collections.dto.request.UpdateCollectionCardRequest;
+import com.mtgchecker.collections.dto.request.CreateCollectionRequest;
+import com.mtgchecker.collections.dto.response.CollectionSummaryResponse;
+import com.mtgchecker.collections.dto.response.CollectionCardResponse;
+import com.mtgchecker.collections.entity.CollectionSnapshot;
+import com.mtgchecker.collections.entity.CollectionCard;
+import com.mtgchecker.collections.entity.UserCollection;
+import com.mtgchecker.collections.repository.CollectionSnapshotRepository;
+import com.mtgchecker.collections.repository.CollectionCardRepository;
+import com.mtgchecker.collections.repository.UserCollectionRepository;
+import com.mtgchecker.collections.dto.response.UserCollectionResponse;
+import com.mtgchecker.collections.service.ICollectionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,18 +35,61 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class InventoryServiceImpl implements IInventoryService {
+public class CollectionServiceImpl implements ICollectionService {
 
-    private final OwnedCardRepository ownedCardRepository;
+    private final CollectionCardRepository collectionCardRepository;
     private final CollectionSnapshotRepository collectionSnapshotRepository;
+    private final UserCollectionRepository collectionRepository;
     private final ICardService cardService;
 
     @Override
     @Transactional
-    public CollectionSummaryResponse getSummary() {
+    public List<UserCollectionResponse> findCollections() {
         String accountId = SecurityUtil.currentAccountId();
-        List<OwnedCard> ownedCards = ownedCardRepository.findByAccountIdOrderByNameAscSetCodeAsc(accountId);
+        List<UserCollection> collections = collectionRepository.findByAccountIdOrderByNameAsc(accountId);
+        if (collections.isEmpty()) {
+            collections = List.of(collectionRepository.save(UserCollection.builder()
+                    .accountId(accountId)
+                    .name("My Collection")
+                    .build()));
+        }
+        return collections.stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public UserCollectionResponse createCollection(CreateCollectionRequest request) {
+        String accountId = SecurityUtil.currentAccountId();
+        String name = request.getName().trim();
+        if (collectionRepository.existsByAccountIdAndNameIgnoreCase(accountId, name)) {
+            throw new BadRequestException("A collection with this name already exists");
+        }
+        return toResponse(collectionRepository.save(UserCollection.builder()
+                .accountId(accountId)
+                .name(name)
+                .build()));
+    }
+
+    @Override
+    @Transactional
+    public CollectionSummaryResponse getSummary(String collectionId) {
+        UserCollection collection = requireOwnedCollection(collectionId);
+        List<CollectionCard> ownedCards = collectionCardRepository.findByCollectionIdOrderByNameAscSetCodeAsc(collection.getId());
         if (ownedCards.isEmpty()) {
+            LocalDate today = LocalDate.now();
+            CollectionSnapshot snapshot = collectionSnapshotRepository
+                    .findByCollectionIdAndSnapshotDate(collection.getId(), today)
+                    .orElseGet(() -> CollectionSnapshot.builder()
+                            .collectionId(collection.getId())
+                            .snapshotDate(today)
+                            .totalValueUsd(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
+                            .totalCardsCount(0)
+                            .uniqueCardsCount(0)
+                            .build());
+            snapshot.setTotalValueUsd(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            snapshot.setTotalCardsCount(0);
+            snapshot.setUniqueCardsCount(0);
+            collectionSnapshotRepository.save(snapshot);
             return CollectionSummaryResponse.builder()
                     .totalValueUsd(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP))
                     .totalCardsCount(0)
@@ -54,7 +101,7 @@ public class InventoryServiceImpl implements IInventoryService {
         }
 
         List<String> ids = ownedCards.stream()
-                .map(OwnedCard::getScryfallId)
+                .map(CollectionCard::getScryfallId)
                 .distinct()
                 .toList();
         Map<String, CardResponse> printings = cardService.findByIds(ids).stream()
@@ -62,12 +109,12 @@ public class InventoryServiceImpl implements IInventoryService {
 
         BigDecimal totalValue = BigDecimal.ZERO;
         int totalCardsCount = 0;
-        List<OwnedCardResponse> cardResponses = new ArrayList<>();
+        List<CollectionCardResponse> cardResponses = new ArrayList<>();
 
-        for (OwnedCard owned : ownedCards) {
+        for (CollectionCard owned : ownedCards) {
             CardResponse printing = printings.get(owned.getScryfallId());
             String price = printing == null ? null : priceForFinish(printing.getPrices(), owned.getFinish());
-            OwnedCardResponse resp = toResponse(owned, price, printing);
+            CollectionCardResponse resp = toResponse(owned, price, printing);
             cardResponses.add(resp);
 
             totalCardsCount += owned.getQuantity();
@@ -85,9 +132,9 @@ public class InventoryServiceImpl implements IInventoryService {
 
         LocalDate today = LocalDate.now();
         CollectionSnapshot todaySnapshot = collectionSnapshotRepository
-                .findByAccountIdAndSnapshotDate(accountId, today)
+                .findByCollectionIdAndSnapshotDate(collection.getId(), today)
                 .orElseGet(() -> CollectionSnapshot.builder()
-                        .accountId(accountId)
+                        .collectionId(collection.getId())
                         .snapshotDate(today)
                         .totalValueUsd(BigDecimal.ZERO)
                         .totalCardsCount(0)
@@ -100,7 +147,7 @@ public class InventoryServiceImpl implements IInventoryService {
 
         LocalDate pastThreshold = today.minusDays(7);
         Optional<CollectionSnapshot> priorSnapshotOpt = collectionSnapshotRepository
-                .findTopByAccountIdAndSnapshotDateLessThanEqualOrderBySnapshotDateDesc(accountId, pastThreshold);
+                .findTopByCollectionIdAndSnapshotDateLessThanEqualOrderBySnapshotDateDesc(collection.getId(), pastThreshold);
 
         BigDecimal deltaValue7d = null;
         Double deltaPercent7d = null;
@@ -127,8 +174,8 @@ public class InventoryServiceImpl implements IInventoryService {
 
     @Override
     @Transactional
-    public OwnedCardResponse add(AddOwnedCardRequest request) {
-        String accountId = SecurityUtil.currentAccountId();
+    public CollectionCardResponse add(String collectionId, AddCollectionCardRequest request) {
+        UserCollection collection = requireOwnedCollection(collectionId);
         CardResponse printing = cardService.findBySetAndCollectorNumber(
                 request.getSetCode(),
                 request.getCollectorNumber());
@@ -141,10 +188,10 @@ public class InventoryServiceImpl implements IInventoryService {
                 ? request.getAcquiredPriceUsd().trim()
                 : priceUsd;
 
-        OwnedCard owned = ownedCardRepository
-                .findByAccountIdAndScryfallIdAndFinish(accountId, printing.getId(), finish)
-                .orElseGet(() -> OwnedCard.builder()
-                        .accountId(accountId)
+        CollectionCard owned = collectionCardRepository
+                .findByCollectionIdAndScryfallIdAndFinish(collection.getId(), printing.getId(), finish)
+                .orElseGet(() -> CollectionCard.builder()
+                        .collectionId(collection.getId())
                         .scryfallId(printing.getId())
                         .oracleId(printing.getOracleId())
                         .name(printing.getName())
@@ -170,20 +217,20 @@ public class InventoryServiceImpl implements IInventoryService {
             owned.setAcquiredPriceUsd(request.getAcquiredPriceUsd().trim());
         }
 
-        OwnedCard saved = ownedCardRepository.save(owned);
+        CollectionCard saved = collectionCardRepository.save(owned);
         return toResponse(saved, priceUsd, printing);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<OwnedCardResponse> findAll() {
-        String accountId = SecurityUtil.currentAccountId();
-        List<OwnedCard> ownedCards = ownedCardRepository.findByAccountIdOrderByNameAscSetCodeAsc(accountId);
+    public List<CollectionCardResponse> findAll(String collectionId) {
+        UserCollection collection = requireOwnedCollection(collectionId);
+        List<CollectionCard> ownedCards = collectionCardRepository.findByCollectionIdOrderByNameAscSetCodeAsc(collection.getId());
         if (ownedCards.isEmpty()) {
             return List.of();
         }
         List<String> ids = ownedCards.stream()
-                .map(OwnedCard::getScryfallId)
+                .map(CollectionCard::getScryfallId)
                 .distinct()
                 .toList();
         Map<String, CardResponse> printings = cardService.findByIds(ids).stream()
@@ -199,9 +246,9 @@ public class InventoryServiceImpl implements IInventoryService {
 
     @Override
     @Transactional
-    public OwnedCardResponse updateQuantity(String id, UpdateOwnedCardRequest request) {
-        String accountId = SecurityUtil.currentAccountId();
-        OwnedCard owned = ownedCardRepository.findByIdAndAccountId(id, accountId)
+    public CollectionCardResponse updateQuantity(String collectionId, String id, UpdateCollectionCardRequest request) {
+        UserCollection collection = requireOwnedCollection(collectionId);
+        CollectionCard owned = collectionCardRepository.findByIdAndCollectionId(id, collection.getId())
                 .orElseThrow(() -> new NotFoundException("Owned card not found: " + id));
         owned.setQuantity(request.getQuantity());
         if (request.getCondition() != null && !request.getCondition().isBlank()) {
@@ -214,7 +261,7 @@ public class InventoryServiceImpl implements IInventoryService {
             owned.setAcquiredPriceUsd(request.getAcquiredPriceUsd().trim());
         }
 
-        OwnedCard saved = ownedCardRepository.save(owned);
+        CollectionCard saved = collectionCardRepository.save(owned);
         String priceUsd = null;
         CardResponse printing = null;
         try {
@@ -230,12 +277,21 @@ public class InventoryServiceImpl implements IInventoryService {
 
     @Override
     @Transactional
-    public void delete(String id) {
-        String accountId = SecurityUtil.currentAccountId();
-        if (!ownedCardRepository.existsByIdAndAccountId(id, accountId)) {
+    public void delete(String collectionId, String id) {
+        UserCollection collection = requireOwnedCollection(collectionId);
+        if (!collectionCardRepository.existsByIdAndCollectionId(id, collection.getId())) {
             throw new NotFoundException("Owned card not found: " + id);
         }
-        ownedCardRepository.deleteById(id);
+        collectionCardRepository.deleteById(id);
+    }
+
+    private UserCollection requireOwnedCollection(String collectionId) {
+        return collectionRepository.findByIdAndAccountId(collectionId, SecurityUtil.currentAccountId())
+                .orElseThrow(() -> new NotFoundException("Collection not found: " + collectionId));
+    }
+
+    private UserCollectionResponse toResponse(UserCollection collection) {
+        return UserCollectionResponse.builder().id(collection.getId()).name(collection.getName()).build();
     }
 
     private static String normalizeFinish(CardResponse printing, String finish) {
@@ -260,7 +316,7 @@ public class InventoryServiceImpl implements IInventoryService {
         };
     }
 
-    private static OwnedCardResponse toResponse(OwnedCard owned, String priceUsd, CardResponse printing) {
+    private static CollectionCardResponse toResponse(CollectionCard owned, String priceUsd, CardResponse printing) {
         String totalPriceUsd = null;
         if (priceUsd != null) {
             try {
@@ -285,7 +341,7 @@ public class InventoryServiceImpl implements IInventoryService {
             manaCost = printing.getManaCost();
         }
 
-        return OwnedCardResponse.builder()
+        return CollectionCardResponse.builder()
                 .id(owned.getId())
                 .scryfallId(owned.getScryfallId())
                 .oracleId(owned.getOracleId())

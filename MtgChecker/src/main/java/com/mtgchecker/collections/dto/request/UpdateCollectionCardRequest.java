@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.dto.request;
+package com.mtgchecker.collections.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class UpdateOwnedCardRequest {
+public class UpdateCollectionCardRequest {
 
     @NotNull(message = "Quantity is required")
     @Min(value = 1, message = "Quantity must be at least 1")
@@ -23,7 +23,7 @@ public class UpdateOwnedCardRequest {
 
     private String storageLocation;
 
-    public UpdateOwnedCardRequest(Integer quantity) {
+    public UpdateCollectionCardRequest(Integer quantity) {
         this.quantity = quantity;
     }
 }

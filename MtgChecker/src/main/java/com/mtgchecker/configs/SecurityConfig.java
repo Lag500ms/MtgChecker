@@ -86,8 +86,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/deck-formats", "/api/v1/deck-formats/**").permitAll()
                         .requestMatchers("/api/v1/deck-formats/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_MANAGE")
 
-                        .requestMatchers(HttpMethod.GET, "/api/v1/inventory", "/api/v1/inventory/**").hasAnyAuthority("ROLE_ADMIN", "INVENTORY_VIEW")
-                        .requestMatchers("/api/v1/inventory/**").hasAnyAuthority("ROLE_ADMIN", "INVENTORY_MANAGE")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/collections", "/api/v1/collections/**").hasAnyAuthority("ROLE_ADMIN", "COLLECTION_VIEW")
+                        .requestMatchers("/api/v1/collections/**").hasAnyAuthority("ROLE_ADMIN", "COLLECTION_MANAGE")
 
                         .requestMatchers("/api/v1/roles/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_MANAGE")
 

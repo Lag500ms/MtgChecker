@@ -143,7 +143,7 @@ public class BulkDataServiceImpl implements IBulkDataService {
         try {
             URL url = URI.create(downloadUri).toURL();
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestProperty("User-Agent", "MtgChecker/0.0.1 (personal card inventory)");
+            conn.setRequestProperty("User-Agent", "MtgChecker/0.0.1 (personal card collections)");
             conn.setRequestProperty("Accept", "*/*");
             conn.setConnectTimeout(30000);
             conn.setReadTimeout(60000);

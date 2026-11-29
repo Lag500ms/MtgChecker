@@ -30,7 +30,7 @@ class CardServiceTest {
             new ScryfallClient(
                     new ScryfallClientConfig().scryfallRestClient(
                             "https://api.scryfall.com",
-                            "MtgChecker/0.0.1 (personal card inventory)")),
+                            "MtgChecker/0.0.1 (personal card collections)")),
             cachedCardRepository,
             objectMapper
     );

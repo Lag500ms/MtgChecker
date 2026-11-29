@@ -9,6 +9,8 @@ import com.mtgchecker.accounts.entity.Account;
 import com.mtgchecker.accounts.entity.RefreshToken;
 import com.mtgchecker.accounts.entity.Role;
 import com.mtgchecker.accounts.enums.AppPermissions;
+import com.mtgchecker.collections.entity.UserCollection;
+import com.mtgchecker.collections.repository.UserCollectionRepository;
 import com.mtgchecker.accounts.repository.AccountRepository;
 import com.mtgchecker.accounts.repository.RefreshTokenRepository;
 import com.mtgchecker.accounts.repository.RoleRepository;
@@ -42,6 +44,7 @@ public class AuthServiceImpl implements IAuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final UserCollectionRepository collectionRepository;
 
     @Value("${jwt.refresh-expiration-ms}")
     private long refreshExpirationMs;
@@ -70,6 +73,10 @@ public class AuthServiceImpl implements IAuthService {
                 .active(true)
                 .build();
         Account saved = accountRepository.save(account);
+        collectionRepository.save(UserCollection.builder()
+                .accountId(saved.getId())
+                .name("My Collection")
+                .build());
         return issueTokens(saved);
     }
 

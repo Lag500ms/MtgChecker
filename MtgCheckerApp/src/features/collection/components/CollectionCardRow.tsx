@@ -5,19 +5,19 @@ import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 
 import { SetSymbol } from '@/components/SetSymbol';
-import type { OwnedCard } from '@/features/collection/types/inventory';
+import type { CollectionCard } from '@/features/collection/types/collection';
 import { useAppTheme } from '@/lib/ThemeProvider';
 import { borderRadius, spacing, typography } from '@/lib/theme';
 
-type OwnedCardRowProps = {
-  card: OwnedCard;
+type CollectionCardRowProps = {
+  card: CollectionCard;
   onInc: () => void;
   onDec: () => void;
   onDelete: () => void;
   onPress?: () => void;
 };
 
-function OwnedCardRowComponent({ card, onInc, onDec, onDelete, onPress }: OwnedCardRowProps) {
+function CollectionCardRowComponent({ card, onInc, onDec, onDelete, onPress }: CollectionCardRowProps) {
   const ui = useUiText();
   const { theme } = useAppTheme();
 
@@ -114,7 +114,7 @@ function OwnedCardRowComponent({ card, onInc, onDec, onDelete, onPress }: OwnedC
   );
 }
 
-export const OwnedCardRow = memo(OwnedCardRowComponent);
+export const CollectionCardRow = memo(CollectionCardRowComponent);
 
 const styles = StyleSheet.create({
   row: {

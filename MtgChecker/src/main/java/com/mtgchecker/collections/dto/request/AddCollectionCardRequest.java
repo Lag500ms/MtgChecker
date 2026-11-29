@@ -1,4 +1,4 @@
-package com.mtgchecker.inventory.dto.request;
+package com.mtgchecker.collections.dto.request;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AddOwnedCardRequest {
+public class AddCollectionCardRequest {
 
     @NotBlank(message = "Set code is required")
     private String setCode;
@@ -33,7 +33,7 @@ public class AddOwnedCardRequest {
     @Min(value = 1, message = "Quantity must be at least 1")
     private Integer quantity;
 
-    public AddOwnedCardRequest(String setCode, String collectorNumber, String finish, Integer quantity) {
+    public AddCollectionCardRequest(String setCode, String collectorNumber, String finish, Integer quantity) {
         this.setCode = setCode;
         this.collectorNumber = collectorNumber;
         this.finish = finish;

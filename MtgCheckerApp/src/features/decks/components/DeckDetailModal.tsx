@@ -23,7 +23,6 @@ import { useToast } from '@/components/Toast';
 import { ConfirmModal } from '@/components/ui';
 import { ManaCurveChart } from './ManaCurveChart';
 import { ManaBaseAnalyzer } from './ManaBaseAnalyzer';
-import { DeckCompletionWidget } from './DeckCompletionWidget';
 import { SampleHandModal } from './SampleHandModal';
 import { parseDeckText } from '../utils/deckTextParser';
 import { checkCardLegality } from '../utils/legality';
@@ -455,7 +454,6 @@ export function DeckDetailModal({
                 </View>
               ) : null}
 
-              <DeckCompletionWidget cards={cards} />
               <ManaCurveChart cards={cards} />
               <ManaBaseAnalyzer cards={cards} />
 

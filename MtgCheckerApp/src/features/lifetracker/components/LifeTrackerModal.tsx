@@ -1,6 +1,7 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { NavigationBar } from 'expo-navigation-bar';
 import { useLanguage } from '@/lib/LanguageProvider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Feather } from '@expo/vector-icons';
@@ -76,6 +77,12 @@ export function LifeTrackerModal({
   }, [visible]);
 
   useEffect(() => {
+    if (!visible || Platform.OS !== 'android') return;
+    NavigationBar.setHidden(true);
+    return () => NavigationBar.setHidden(false);
+  }, [visible]);
+
+  useEffect(() => {
     if (!hydrated || !visible) return;
     const orientation = match.playerCount === 4
       ? ScreenOrientation.OrientationLock.LANDSCAPE
@@ -116,7 +123,7 @@ export function LifeTrackerModal({
     slot: CommanderSlot, delta: number) =>
     dispatch({ type: 'commanderDamage', targetId, attackerId, slot, delta });
 
-  const renderPlayer = (index: number, rotated: boolean) => {
+  const renderPlayer = (index: number, rotated: boolean, menuSide: 'left' | 'right') => {
     const player = match.players[index];
     if (!player) return null;
     const roll = rollResult?.values[index];
@@ -127,6 +134,7 @@ export function LifeTrackerModal({
           player={player}
           otherPlayers={match.players.filter((p) => p.id !== player.id)}
           rotate180={rotated}
+          menuSide={menuSide}
           onUpdateLife={update('life')}
           onUpdatePoison={update('poison')}
           onUpdateCommanderTax={update('commanderTax')}
@@ -159,20 +167,21 @@ export function LifeTrackerModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen"
+      statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']} onRequestClose={onClose}>
       <StatusBar hidden />
       <View style={[styles.container, {
-        paddingTop: insets.top, paddingBottom: insets.bottom,
+        paddingTop: 0, paddingBottom: insets.bottom,
         paddingLeft: insets.left, paddingRight: insets.right,
       }]}>
         <View style={styles.board}>
           <View style={styles.row}>
-            {match.playerCount === 4 && renderPlayer(2, true)}
-            {renderPlayer(1, true)}
+            {match.playerCount === 4 && renderPlayer(2, true, 'left')}
+            {renderPlayer(1, true, 'right')}
           </View>
           <View style={styles.row}>
-            {renderPlayer(0, false)}
-            {match.playerCount > 2 && renderPlayer(match.playerCount - 1, false)}
+            {renderPlayer(0, false, 'left')}
+            {match.playerCount > 2 && renderPlayer(match.playerCount - 1, false, 'right')}
           </View>
           <View pointerEvents="box-none" style={styles.centerOverlay}>
             <Pressable style={styles.centerButton} accessibilityRole="button"

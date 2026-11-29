@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Getter
 @Setter
@@ -24,7 +25,7 @@ public class DeckSummaryResponse {
     private String partnerCommanderCardId;
     private String partnerCommanderCardName;
     private String partnerCoverCardUri;
-    private String commanderColorIdentity;
+    private List<String> commanderColorIdentity;
     private String visibility;
     private int mainboardCount;
     private int sideboardCount;

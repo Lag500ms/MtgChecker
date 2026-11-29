@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -63,7 +64,7 @@ public class DeckServiceImpl implements IDeckService {
                 .partnerCommanderCardId(request.getPartnerCommanderCardId())
                 .partnerCommanderCardName(request.getPartnerCommanderCardName())
                 .partnerCoverCardUri(request.getPartnerCoverCardUri())
-                .commanderColorIdentity(request.getCommanderColorIdentity())
+                .commanderColorIdentity(serializeColorIdentity(request.getCommanderColorIdentity()))
                 .visibility(request.getVisibility() != null ? request.getVisibility().toUpperCase() : "PUBLIC")
                 .cards(new ArrayList<>())
                 .build();
@@ -90,7 +91,7 @@ public class DeckServiceImpl implements IDeckService {
         deck.setPartnerCommanderCardId(request.getPartnerCommanderCardId());
         deck.setPartnerCommanderCardName(request.getPartnerCommanderCardName());
         deck.setPartnerCoverCardUri(request.getPartnerCoverCardUri());
-        deck.setCommanderColorIdentity(request.getCommanderColorIdentity());
+        deck.setCommanderColorIdentity(serializeColorIdentity(request.getCommanderColorIdentity()));
         if (request.getVisibility() != null) {
             deck.setVisibility(request.getVisibility().toUpperCase());
         }
@@ -164,7 +165,7 @@ public class DeckServiceImpl implements IDeckService {
                 .partnerCommanderCardId(d.getPartnerCommanderCardId())
                 .partnerCommanderCardName(d.getPartnerCommanderCardName())
                 .partnerCoverCardUri(d.getPartnerCoverCardUri())
-                .commanderColorIdentity(d.getCommanderColorIdentity())
+                .commanderColorIdentity(parseColorIdentity(d.getCommanderColorIdentity()))
                 .visibility(d.getVisibility())
                 .mainboardCount(mainboard)
                 .sideboardCount(sideboard)
@@ -216,7 +217,7 @@ public class DeckServiceImpl implements IDeckService {
                 .partnerCommanderCardId(d.getPartnerCommanderCardId())
                 .partnerCommanderCardName(d.getPartnerCommanderCardName())
                 .partnerCoverCardUri(d.getPartnerCoverCardUri())
-                .commanderColorIdentity(d.getCommanderColorIdentity())
+                .commanderColorIdentity(parseColorIdentity(d.getCommanderColorIdentity()))
                 .visibility(d.getVisibility())
                 .mainboardCount(mainboard)
                 .sideboardCount(sideboard)
@@ -225,5 +226,25 @@ public class DeckServiceImpl implements IDeckService {
                 .createdAt(d.getCreatedAt())
                 .updatedAt(d.getUpdatedAt())
                 .build();
+    }
+
+    private static String serializeColorIdentity(List<String> colors) {
+        if (colors == null || colors.isEmpty()) return null;
+        return colors.stream()
+                .filter(color -> color != null && !color.isBlank())
+                .map(color -> color.trim().toUpperCase(Locale.ROOT))
+                .filter(color -> color.length() == 1 && "WUBRGC".contains(color))
+                .distinct()
+                .sorted(java.util.Comparator.comparingInt("WUBRGC"::indexOf))
+                .reduce("", String::concat);
+    }
+
+    private static List<String> parseColorIdentity(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        String normalized = value.toUpperCase(Locale.ROOT).replaceAll("[^WUBRGC]", "");
+        return "WUBRGC".chars()
+                .mapToObj(character -> String.valueOf((char) character))
+                .filter(normalized::contains)
+                .toList();
     }
 }

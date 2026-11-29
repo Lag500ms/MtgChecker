@@ -12,6 +12,7 @@ interface PlayerCardProps {
   player: PlayerState;
   otherPlayers: PlayerState[];
   rotate180?: boolean;
+  menuSide?: 'left' | 'right';
   onUpdateLife: (playerId: string, delta: number) => void;
   onUpdatePoison: (playerId: string, delta: number) => void;
   onUpdateCommanderTax: (playerId: string, delta: number) => void;
@@ -65,7 +66,7 @@ function Stepper({
 }
 
 export function PlayerCard({
-  player, otherPlayers, rotate180 = false,
+  player, otherPlayers, rotate180 = false, menuSide = 'right',
   onUpdateLife, onUpdatePoison, onUpdateCommanderTax,
   onUpdatePartnerCommanderTax, onUpdateEnergy, onUpdateExperience,
   onUpdateCommanderDamage, onToggleMonarch, onToggleInitiative,
@@ -74,6 +75,7 @@ export function PlayerCard({
   const { t } = useLanguage();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const menuOnLeft = (menuSide === 'left') !== rotate180;
   const [menuVisible, setMenuVisible] = useState(false);
   const [draftName, setDraftName] = useState(player.name);
   const [section, setSection] = useState<'main' | 'damage' | 'settings'>('main');
@@ -108,16 +110,25 @@ export function PlayerCard({
     }]}>
       <View pointerEvents="none" style={[styles.glow, { backgroundColor: palette.accent }]} />
       <View style={styles.header}>
+        {menuOnLeft && (
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={player.name + ' ' + t('more')}
+            onPress={openMenu} hitSlop={8} style={styles.menuTriggerLeft}>
+            <Feather name="more-vertical" size={22} color="#F2F4F8" />
+          </Pressable>
+        )}
         <View style={styles.headerTitle}>
           <View style={[styles.colorMark, { backgroundColor: palette.accent }]} />
           <Text style={styles.playerName} numberOfLines={1}>{player.name}</Text>
           {lost && <Text style={styles.eliminated}>{t('defeated')}</Text>}
         </View>
-        <Pressable accessibilityRole="button"
-          accessibilityLabel={player.name + ' ' + t('more')}
-          onPress={openMenu} hitSlop={8} style={styles.menuTrigger}>
-          <Feather name="more-vertical" size={22} color="#F2F4F8" />
-        </Pressable>
+        {!menuOnLeft && (
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={player.name + ' ' + t('more')}
+            onPress={openMenu} hitSlop={8} style={styles.menuTriggerRight}>
+            <Feather name="more-vertical" size={22} color="#F2F4F8" />
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.lifeArea}>
@@ -286,7 +297,8 @@ const styles = StyleSheet.create({
   colorMark: { width: 7, height: 7, borderRadius: 4 },
   playerName: { color: '#F5F6F8', fontSize: 13, fontWeight: '800', flexShrink: 1 },
   eliminated: { color: '#FCA5A5', fontSize: 9, fontWeight: '900' },
-  menuTrigger: { width: 37, height: 30, alignItems: 'flex-end', justifyContent: 'center' },
+  menuTriggerLeft: { width: 37, height: 30, alignItems: 'flex-start', justifyContent: 'center' },
+  menuTriggerRight: { width: 37, height: 30, alignItems: 'flex-end', justifyContent: 'center' },
   lifeArea: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center' },
   lifeTap: {
     flex: 1, height: '100%', borderRadius: 6,

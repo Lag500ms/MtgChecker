@@ -245,6 +245,11 @@ public class CardServiceImpl implements ICardService {
     }
 
     @Override
+    @Cacheable(
+            value = "card_search",
+            key = "#q + ':' + (#unique != null ? #unique : '') + ':' + (#order != null ? #order : '') + ':' + (#dir != null ? #dir : '') + ':' + (#page != null ? #page : 1)",
+            unless = "#result == null"
+    )
     public CardCollectionResponse search(String q, String unique, String order, String dir, Integer page) {
         try {
             ScryfallList list = scryfallClient.search(q, unique, order, dir, page);

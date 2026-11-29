@@ -27,7 +27,7 @@ public class DeckResponse {
     private String partnerCommanderCardId;
     private String partnerCommanderCardName;
     private String partnerCoverCardUri;
-    private String commanderColorIdentity;
+    private List<String> commanderColorIdentity;
     private String visibility;
     private int mainboardCount;
     private int sideboardCount;

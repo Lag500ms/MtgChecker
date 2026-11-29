@@ -14,6 +14,7 @@ const vi: Record<string, string> = {
   "Create a new collection": "Tạo bộ sưu tập mới",
   "Create and add card": "Tạo và thêm lá bài",
   "Added to collection": "Đã thêm vào bộ sưu tập",
+  "No eligible commander found.": "Không tìm thấy chỉ huy hợp lệ. Hãy thử tên khác.",
   "No collections yet": "Chưa có bộ sưu tập",
   "Create a collection to organize your card printings.": "Tạo bộ sưu tập để sắp xếp các phiên bản lá bài của bạn.",
   "Open collection": "Mở bộ sưu tập",

@@ -1,6 +1,6 @@
 import { useUiText } from '@/lib/useUiText';
 import { getApiErrorMessage } from '@/lib/apiError';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -98,27 +98,6 @@ function detectPartnerCapability(card: any): PartnerCapability | null {
   return null;
 }
 
-function isLegalCommander(card: any): boolean {
-  if (!card) return false;
-  const legalities = card.legalities || {};
-  const status = legalities['commander'];
-  if (status && status !== 'legal' && status !== 'restricted') {
-    return false;
-  }
-
-  const type = (card.typeLine || card.type_line || '').toLowerCase();
-  const oracle = (card.oracleText || card.oracle_text || '').toLowerCase();
-  const name = (card.name || '').toLowerCase();
-
-  if (name.includes('grist, the hunger tide')) return true;
-  if (oracle.includes('can be your commander')) return true;
-  if (type.includes('legendary') && (type.includes('creature') || type.includes('planeswalker') || type.includes('vehicle'))) {
-    return true;
-  }
-
-  return false;
-}
-
 export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateDeckModalProps) {
   const ui = useUiText();
   const { theme } = useAppTheme();
@@ -128,8 +107,10 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
 
   const [commanderSearchQuery, setCommanderSearchQuery] = useState('');
   const [isSearchingCommander, setIsSearchingCommander] = useState(false);
+  const [commanderSearchCompleted, setCommanderSearchCompleted] = useState(false);
   const [commanderCandidates, setCommanderCandidates] = useState<any[]>([]);
   const [selectedCommander, setSelectedCommander] = useState<any | null>(null);
+  const commanderSearchSequence = useRef(0);
 
   const [hasPartnerEnabled, setHasPartnerEnabled] = useState(false);
   const [partnerSearchQuery, setPartnerSearchQuery] = useState('');
@@ -168,29 +149,49 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
     return union.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   }, [selectedCommander, selectedPartner, hasPartnerEnabled]);
 
-  const handleSearchPrimaryCommander = async (query: string) => {
-    if (!query.trim()) return;
+  const handleSearchPrimaryCommander = useCallback(async (query: string) => {
+    if (query.trim().length < 2) return;
+    const requestSequence = ++commanderSearchSequence.current;
     setIsSearchingCommander(true);
+    setCommanderSearchCompleted(false);
+    setErrorMessage('');
     try {
-      const response = await apiClient.get<any[]>('/cards/local-cache', {
-        params: { query: query.trim(), limit: 14 },
+      const cardName = query.trim().replace(/["\\]/g, '');
+      const response = await apiClient.get<any>('/cards/search', {
+        params: {
+          q: `name:"${cardName}" is:commander f:commander`,
+          order: 'name',
+          dir: 'asc',
+          page: 1,
+        },
       });
-      const items = response.data || [];
-      const matched = items.filter(isLegalCommander);
-      setCommanderCandidates(matched.length > 0 ? matched : items.slice(0, 6));
-    } catch {
-      try {
-        const fallback = await apiClient.get<any>('/cards/search', {
-          params: { q: `${query.trim()} is:commander f:commander` },
-        });
-        setCommanderCandidates(fallback.data?.cards?.slice(0, 8) || []);
-      } catch {
+      const cards = Array.isArray(response.data?.cards) ? response.data.cards : [];
+      if (requestSequence === commanderSearchSequence.current) {
+        setCommanderCandidates(cards.slice(0, 12));
+      }
+    } catch (error) {
+      if (requestSequence === commanderSearchSequence.current) {
         setCommanderCandidates([]);
+        setErrorMessage(ui(getApiErrorMessage(error)));
       }
     } finally {
-      setIsSearchingCommander(false);
+      if (requestSequence === commanderSearchSequence.current) {
+        setIsSearchingCommander(false);
+        setCommanderSearchCompleted(true);
+      }
     }
-  };
+  }, [ui]);
+
+  useEffect(() => {
+    if (!isCommanderFormat || selectedCommander) return;
+    const query = commanderSearchQuery.trim();
+    if (query.length < 2) {
+      setCommanderCandidates([]);
+      return;
+    }
+    const timer = setTimeout(() => void handleSearchPrimaryCommander(query), 400);
+    return () => clearTimeout(timer);
+  }, [commanderSearchQuery, handleSearchPrimaryCommander, isCommanderFormat, selectedCommander]);
 
   const handleSearchPartnerCard = async (query: string) => {
     if (!query.trim()) return;
@@ -479,10 +480,12 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
                         placeholderTextColor={theme.textSecondary}
                         value={commanderSearchQuery}
                         onChangeText={(txt) => {
+                          commanderSearchSequence.current += 1;
+                          setCommanderCandidates([]);
+                          setCommanderSearchCompleted(false);
+                          setErrorMessage('');
+                          setIsSearchingCommander(false);
                           setCommanderSearchQuery(txt);
-                          if (txt.trim().length >= 2) {
-                            handleSearchPrimaryCommander(txt);
-                          }
                         }}
                         onSubmitEditing={() => handleSearchPrimaryCommander(commanderSearchQuery)}
                         returnKeyType="search"
@@ -522,6 +525,12 @@ export function CreateDeckModal({ visible, formats, onClose, onCreate }: CreateD
                         </Pressable>
                       ))}
                     </View>
+                  ) : null}
+                  {commanderSearchCompleted && !isSearchingCommander && commanderSearchQuery.trim().length >= 2 &&
+                    commanderCandidates.length === 0 && !selectedCommander && !errorMessage ? (
+                    <Text style={{ color: theme.textSecondary, fontSize: 12, paddingHorizontal: 4 }}>
+                      {ui('No eligible commander found.')}
+                    </Text>
                   ) : null}
 
                   <View style={styles.partnerOptionContainer}>
